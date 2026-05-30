@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Center Attendance Tracker</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; color: #333; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        header { background: #2c3e50; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .main-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 768px) { .main-layout { grid-template-columns: 1fr; } }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h3 { margin-bottom: 15px; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 5px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        button { padding: 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; color: white; }
+        .btn-login { background-color: #2ecc71; }
+        .btn-login:hover { background-color: #27ae60; }
+        .btn-break { background-color: #f1c40f; color: #333; }
+        .btn-break:hover { background-color: #f39c12; }
+        .btn-logout { background-color: #e74c3c; }
+        .btn-logout:hover { background-color: #c0392b; }
+        .btn-download { background-color: #34495e; width: 100%; margin-top: 15px; }
+        .status-badge { display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-top: 10px; }
+        .status-offline { background: #e74c3c; color: white; }
+        .status-online { background: #2ecc71; color: white; }
+        .status-break { background: #f1c40f; color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #2c3e50; }
+        tr:hover { background-color: #f1f2f6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Call Center Support Tracker</h1>
+        <p>Real-time Attendance & Break Management</p>
+    </header>
+
+    <div class="main-layout">
+        <div class="card">
+            <h3>Agent Portal</h3>
+            <div class="form-group">
+                <label for="agentName">Agent Name/ID:</label>
+                <input type="text" id="agentName" placeholder="Enter name or ID...">
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn-login" onclick="trackAction('Login')">Shift Login 🟢</button>
+                <button class="btn-break" onclick="trackAction('Break Started')">Take Break ☕</button>
+                <button class="btn-break" style="background-color: #e67e22; color: white;" onclick="trackAction('Break Ended')">End Break ↩️</button>
+                <button class="btn-logout" onclick="trackAction('Logout')">Shift Logout 🔴</button>
+            </div>
+
+            <center>
+                <div id="statusDisplay" class="status-badge status-offline">Status: Offline</div>
+            </center>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>Today's Attendance Logs (Admin View)</h3>
+                <button onclick="clearLogs()" style="background:#7f8c8d; padding:5px 10px; font-size:12px;">Clear Logs</button>
+            </div>
+            
+            <div style="overflow-x: auto; max-height: 400px;">
+                <table id="logTable">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Agent Name</th>
+                            <th>Action / Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logBody">
+                        </tbody>
+                </table>
+            </div>
+            <button class="btn-download" onclick="downloadCSV()">Download Report (Excel/CSV) 📊</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Page load hote hi purana data load karega
+    document.addEventListener("DOMContentLoaded", () => {
+        displayLogs();
+    });
+
+    function trackAction(action) {
+        const agentName = document.getElementById('agentName').value.trim();
+        
+        if (!agentName) {
+            alert("Kripya pehle Agent Name ya ID dalein!");
+            return;
+        }
+
+        const currentTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+        
+        // Log object banana
+        const logEntry = {
+            time: currentTime,
+            name: agentName,
+            action: action
+        };
+
+        // LocalStorage se purane logs nikalna
+        let logs = JSON.parse(localStorage.getItem('attendanceLogs')) || [];
+        logs.unshift(logEntry); // Naya log sabse upar dikhane ke liye
+        
+        // Save karna
+        localStorage.setItem('attendanceLogs', JSON.stringify(logs));
+
+        // Status badge update karna
+        const statusDisplay = document.getElementById('statusDisplay');
+        if (action === 'Login' || action === 'Break Ended') {
+            statusDisplay.textContent = "Status: Online 🟢";
+            statusDisplay.className = "status-badge status-online";
+        } else if (action === 'Break Started') {
+            statusDisplay.textContent = "Status: On Break ☕";
+            statusDisplay.className = "status-badge status-break";
+        } else if (action === 'Logout') {
+            statusDisplay.textContent = "Status: Offline 🔴";
+            statusDisplay.className = "status-badge status-offline";
+        }
+
+        displayLogs();
+    }
+
+    function displayLogs() {
+        const logs = JSON.parse(localStorage.getItem('attendanceLogs')) || [];
+        const logBody = document.getElementById('logBody');
+        logBody.innerHTML = '';
+
+        logs.forEach(log => {
+            const row = `<tr>
+                <td>${log.time}</td>
+                <td><b>${log.name}</b></td>
+                <td>${log.action}</td>
+            </tr>`;
+            logBody.innerHTML += row;
+        });
+    }
+
+    function clearLogs() {
+        if (confirm("Kya aap sach mein saare logs delete karna chahte hain?")) {
+            localStorage.removeItem('attendanceLogs');
+            displayLogs();
+        }
+    }
+
+    function downloadCSV() {
+        const logs = JSON.parse(localStorage.getItem('attendanceLogs')) || [];
+        if (logs.length === 0) {
+            alert("Download karne ke liye koi data nahi hai!");
+            return;
+        }
+
+        let csvContent = "data:text/csv;charset=utf-8,Time,Agent Name,Action\n";
+        
+        logs.forEach(log => {
+            csvContent += `"${log.time}","${log.name}","${log.action}"\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "Attendance_Report.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+</body>
+</html>
